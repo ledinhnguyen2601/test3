@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Chủ Trọ - Quản lý</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-layout">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <i class="fas fa-home"></i> Quản lý Xóm Trọ
+        </div>
+        <ul class="nav-menu">
+          <li class="active">
+            <a href="#" onclick="switchTab('tab-chotso', this)"
+              ><i class="fas fa-bolt"></i> Duyệt Điện / Nước</a
+            >
+          </li>
+          <li>
+            <a href="#" onclick="switchTab('tab-phong', this)"
+              ><i class="fas fa-door-open"></i> Quản lý Phòng</a
+            >
+          </li>
+          <li>
+            <a href="#" onclick="switchTab('tab-baohong', this)"
+              ><i class="fas fa-wrench"></i> Báo hỏng (Cư dân gửi)</a
+            >
+          </li>
+        </ul>
+      </aside>
+      <main class="main-content">
+        <header class="topbar">
+          <h2 style="font-size: 1.1rem">Bảng điều khiển Trung tâm</h2>
+          <div style="display: flex; align-items: center; gap: 15px">
+            <span id="admin-name" style="font-weight: 600; font-size: 0.9rem"
+              >Chủ trọ Admin</span
+            >
+            <button
+              class="btn btn-outline logout-btn"
+              style="padding: 5px 10px; font-size: 0.85rem; width: auto"
+            >
+              Đăng xuất
+            </button>
+          </div>
+        </header>
+
+        <div class="container" style="padding-top: 30px">
+          <div id="tab-chotso" class="content-section">
+            <div class="card">
+              <h3
+                style="
+                  margin-bottom: 15px;
+                  border-bottom: 1px solid var(--border-color);
+                  padding-bottom: 10px;
+                "
+              >
+                Duyệt Số Điện Nước (Kèm Ảnh Chụp)
+              </h3>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Phòng</th>
+                      <th>Ngày nộp</th>
+                      <th>Điện Mới</th>
+                      <th>Nước Mới</th>
+                      <th>Minh chứng</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="utilities-tbody">
+                    <tr>
+                      <td colspan="6" style="text-align: center">
+                        Đang kéo dữ liệu...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-phong" class="content-section" style="display: none">
+            <div
+              class="card"
+              style="
+                margin-bottom: 20px;
+                background: var(--bg-light);
+                border: 1px dashed var(--primary-color);
+              "
+            >
+              <h3 style="margin-bottom: 15px; color: var(--primary-color)">
+                <i class="fas fa-plus-circle"></i> Tạo Phòng Mới
+              </h3>
+              <div
+                style="
+                  display: grid;
+                  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                  gap: 15px;
+                "
+              >
+                <input
+                  type="text"
+                  id="new-room-id"
+                  placeholder="Mã phòng (VD: P.105)"
+                />
+                <input
+                  type="number"
+                  id="new-room-price"
+                  placeholder="Giá thuê"
+                />
+                <input
+                  type="text"
+                  id="new-room-tenant"
+                  placeholder="Tên khách"
+                />
+              </div>
+              <button
+                id="btnAddRoom"
+                class="btn btn-primary"
+                style="width: auto"
+              >
+                Lưu Thông Tin Phòng
+              </button>
+            </div>
+            <div class="card">
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Phòng</th>
+                      <th>Giá thuê</th>
+                      <th>Khách đang ở</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rooms-tbody">
+                    <tr>
+                      <td colspan="5" style="text-align: center">
+                        Đang tải...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-baohong" class="content-section" style="display: none">
+            <div class="card">
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Phòng</th>
+                      <th>Ngày nộp</th>
+                      <th>Loại lỗi</th>
+                      <th>Chi tiết</th>
+                      <th>Cập nhật</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reports-tbody">
+                    <tr>
+                      <td colspan="5" style="text-align: center">
+                        Đang kéo dữ liệu...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { auth, db } from "./js/firebase.js";
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+      import {
+        doc,
+        getDoc,
+        collection,
+        getDocs,
+        query,
+        where,
+        updateDoc,
+        addDoc,
+        deleteDoc,
+      } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+      let userData = null;
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return (window.location.href = "login.html");
+        const d = await getDoc(doc(db, "users", user.uid));
+        userData = d.data();
+        document.getElementById("admin-name").innerText =
+          userData.name || "Chủ Trọ";
+        loadUtilities();
+        loadReports();
+        loadRooms();
+      });
+
+      document
+        .querySelector(".logout-btn")
+        .addEventListener("click", () => signOut(auth));
+
+      // XỬ LÝ HIỂN THỊ ẢNH BASE64 TỪ FIREBASE
+      async function loadUtilities() {
+        const q = query(
+          collection(db, "utilities"),
+          where("building", "==", userData.building),
+        );
+        const snap = await getDocs(q);
+        const tbody = document.getElementById("utilities-tbody");
+        tbody.innerHTML = snap.empty
+          ? `<tr><td colspan="6" style="text-align: center;">Chưa có khách nào nộp dữ liệu.</td></tr>`
+          : "";
+
+        snap.forEach((docSnap) => {
+          const item = docSnap.data();
+          const isChot = item.status === "Đã chốt";
+
+          // Nút Xem Ảnh (Chứa Base64 trong thuộc tính)
+          const imgBtn = item.imageUrl
+            ? `<button class="btn btn-outline btn-view-img" data-img="${item.imageUrl}" style="padding: 6px; width: auto;"><i class="fas fa-image"></i> Xem Ảnh</button>`
+            : `<span style="font-size: 0.8rem; color: red;">Không có ảnh</span>`;
+
+          tbody.innerHTML += `<tr>
+                    <td><strong style="color: var(--primary-color);">${item.room}</strong></td>
+                    <td>${item.date}</td>
+                    <td><strong>${item.dienMoi}</strong></td>
+                    <td><strong>${item.nuocMoi}</strong></td>
+                    <td>${imgBtn}</td>
+                    <td>${isChot ? '<button class="btn btn-outline" disabled>Đã duyệt</button>' : `<button class="btn btn-primary btn-duyet" data-id="${docSnap.id}">Duyệt số liệu</button>`}</td>
+                </tr>`;
+        });
+
+        // Hàm mở Cửa sổ Popup xem ảnh
+        document.querySelectorAll(".btn-view-img").forEach((btn) =>
+          btn.addEventListener("click", (e) => {
+            const base64Str = e.target
+              .closest("button")
+              .getAttribute("data-img");
+            const win = window.open("", "_blank", "width=600,height=800");
+            win.document.write(
+              `<div style="text-align:center; padding: 20px;"><img src="${base64Str}" style="max-width:100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);"><br><button onclick="window.close()" style="margin-top: 20px; padding: 10px 20px; font-size: 16px; cursor: pointer;">Đóng lại</button></div>`,
+            );
+          }),
+        );
+
+        document.querySelectorAll(".btn-duyet").forEach((btn) =>
+          btn.addEventListener("click", async (e) => {
+            await updateDoc(
+              doc(db, "utilities", e.target.getAttribute("data-id")),
+              { status: "Đã chốt" },
+            );
+            alert("Duyệt thành công!");
+            loadUtilities();
+          }),
+        );
+      }
+
+      // --- ROOMS & REPORTS GIỮ NGUYÊN TỪ BƯỚC TRƯỚC ---
+      document
+        .getElementById("btnAddRoom")
+        .addEventListener("click", async () => {
+          const rId = document.getElementById("new-room-id").value,
+            rPrice = document.getElementById("new-room-price").value,
+            rTenant = document.getElementById("new-room-tenant").value;
+          if (!rId || !rPrice) return alert("Nhập mã phòng và giá thuê!");
+          await addDoc(collection(db, "rooms"), {
+            building: userData.building,
+            room: rId,
+            price: rPrice,
+            tenant: rTenant,
+            status: rTenant ? "Đang thuê" : "Phòng trống",
+          });
+          loadRooms();
+        });
+      async function loadRooms() {
+        const snap = await getDocs(
+          query(
+            collection(db, "rooms"),
+            where("building", "==", userData.building),
+          ),
+        );
+        const tbody = document.getElementById("rooms-tbody");
+        tbody.innerHTML = snap.empty
+          ? `<tr><td colspan="5" style="text-align: center;">Chưa có phòng nào.</td></tr>`
+          : "";
+        snap.forEach((d) => {
+          const item = d.data();
+          tbody.innerHTML += `<tr><td><strong>${item.room}</strong></td><td>${item.price} đ</td><td>${item.tenant || "-"}</td><td>${item.status}</td><td><button class="btn btn-outline btn-del-room" data-id="${d.id}" style="color:red; padding:4px 8px; width:auto;">Xóa</button></td></tr>`;
+        });
+        document.querySelectorAll(".btn-del-room").forEach((btn) =>
+          btn.addEventListener("click", async (e) => {
+            if (confirm("Xóa phòng này?")) {
+              await deleteDoc(
+                doc(db, "rooms", e.target.getAttribute("data-id")),
+              );
+              loadRooms();
+            }
+          }),
+        );
+      }
+      async function loadReports() {
+        const snap = await getDocs(
+          query(
+            collection(db, "reports"),
+            where("building", "==", userData.building),
+          ),
+        );
+        const tbody = document.getElementById("reports-tbody");
+        tbody.innerHTML = snap.empty
+          ? `<tr><td colspan="5" style="text-align: center;">Chưa có báo cáo.</td></tr>`
+          : "";
+        snap.forEach((d) => {
+          const item = d.data();
+          tbody.innerHTML += `<tr><td><strong>${item.room}</strong></td><td>${item.date}</td><td>${item.type}</td><td>${item.description}</td><td><select class="status-select" data-id="${d.id}"><option ${item.status === "Tiếp nhận" ? "selected" : ""}>Tiếp nhận</option><option ${item.status === "Đang sửa" ? "selected" : ""}>Đang sửa</option><option ${item.status === "Hoàn thành" ? "selected" : ""}>Hoàn thành</option></select></td></tr>`;
+        });
+        document.querySelectorAll(".status-select").forEach((sel) =>
+          sel.addEventListener("change", async (e) => {
+            await updateDoc(
+              doc(db, "reports", e.target.getAttribute("data-id")),
+              { status: e.target.value },
+            );
+          }),
+        );
+      }
+
+      window.switchTab = function (tabId, element) {
+        document
+          .querySelectorAll(".content-section")
+          .forEach((sec) => (sec.style.display = "none"));
+        document
+          .querySelectorAll(".nav-menu li")
+          .forEach((li) => li.classList.remove("active"));
+        document.getElementById(tabId).style.display = "block";
+        element.parentElement.classList.add("active");
+      };
+    </script>
+  </body>
+</html>
